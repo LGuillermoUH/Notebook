@@ -1,0 +1,142 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCategoryColor, formatCategoryName } from '../utils/colors';
+
+const allNotes = await getCollection('notes', (e) => !e.data.draft);
+
+// Group entries by first path segment (category)
+const catMap = new Map<string, typeof allNotes>();
+for (const note of allNotes) {
+  const cat = note.id.split('/')[0];
+  if (!catMap.has(cat)) catMap.set(cat, []);
+  catMap.get(cat)!.push(note);
+}
+
+const categories = [...catMap.entries()].sort(([a], [b]) => a.localeCompare(b));
+const totalArticles = allNotes.length;
+const totalTags = new Set(allNotes.flatMap((n) => n.data.tags)).size;
+---
+
+<BaseLayout title="">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+
+    <!-- Hero -->
+    <div class="text-center mb-14">
+      <h1 class="text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
+        Compendio de Conocimiento
+      </h1>
+      <p class="text-lg text-gray-500 max-w-xl mx-auto">
+        Exploración estructurada del conocimiento organizado por categorías y temas.
+      </p>
+    </div>
+
+    <!-- Stats -->
+    {totalArticles > 0 && (
+      <div class="flex items-center justify-center gap-0 mb-14 bg-white rounded-2xl border border-gray-200 shadow-sm divide-x divide-gray-200 overflow-hidden max-w-md mx-auto">
+        <div class="flex-1 py-5 text-center">
+          <div class="text-3xl font-bold text-indigo-600">{totalArticles}</div>
+          <div class="text-xs text-gray-400 mt-1 uppercase tracking-wide">Artículos</div>
+        </div>
+        <div class="flex-1 py-5 text-center">
+          <div class="text-3xl font-bold text-indigo-600">{categories.length}</div>
+          <div class="text-xs text-gray-400 mt-1 uppercase tracking-wide">Categorías</div>
+        </div>
+        <div class="flex-1 py-5 text-center">
+          <div class="text-3xl font-bold text-indigo-600">{totalTags}</div>
+          <div class="text-xs text-gray-400 mt-1 uppercase tracking-wide">Etiquetas</div>
+        </div>
+      </div>
+    )}
+
+    <!-- Category grid -->
+    {categories.length > 0 ? (
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {categories.map(([cat, notes]) => {
+          const color = getCategoryColor(cat);
+          const name  = formatCategoryName(cat);
+          const topics = [...new Set(notes.map((n) => n.data.topic).filter(Boolean))];
+          const preview = notes
+            .sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999))
+            .slice(0, 4);
+
+          return (
+            <a
+              href={`/${cat}`}
+              class="group flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-gray-300 transition-all duration-200 overflow-hidden"
+            >
+              <!-- Color stripe -->
+              <div class="h-1.5" style={`background-color: ${color.accent}`}></div>
+
+              <div class="p-6 flex-1">
+                <!-- Icon + count -->
+                <div class="flex items-center justify-between mb-5">
+                  <div
+                    class="w-11 h-11 rounded-xl flex items-center justify-center text-xl font-black"
+                    style={`background-color: ${color.light}; color: ${color.dark}`}
+                  >
+                    {name.charAt(0)}
+                  </div>
+                  <span
+                    class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                    style={`background-color: ${color.light}; color: ${color.dark}`}
+                  >
+                    {notes.length} {notes.length === 1 ? 'artículo' : 'artículos'}
+                  </span>
+                </div>
+
+                <!-- Name + topics -->
+                <h2 class="text-lg font-bold text-gray-900 mb-1 group-hover:text-indigo-600 transition-colors">
+                  {name}
+                </h2>
+                {topics.length > 0 && (
+                  <p class="text-xs text-gray-400 mb-4 leading-relaxed">
+                    {topics.slice(0, 4).join(' · ')}{topics.length > 4 ? ' · …' : ''}
+                  </p>
+                )}
+
+                <!-- Article preview list -->
+                <ul class="space-y-1.5 mt-3">
+                  {preview.map((note) => (
+                    <li class="flex items-center gap-2 text-sm text-gray-600 truncate">
+                      <span
+                        class="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                        style={`background-color: ${color.accent}`}
+                      ></span>
+                      {note.data.title}
+                    </li>
+                  ))}
+                  {notes.length > 4 && (
+                    <li class="text-xs text-gray-400 pl-3.5">+{notes.length - 4} más…</li>
+                  )}
+                </ul>
+              </div>
+
+              <div class="px-6 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
+                <span>Ver categoría</span>
+                <svg class="h-4 w-4 group-hover:text-indigo-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    ) : (
+      <!-- Empty state -->
+      <div class="text-center py-24">
+        <div class="text-7xl mb-6">📚</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">Aún no hay contenido</h2>
+        <p class="text-gray-500 mb-6">
+          Agrega archivos <code class="px-1.5 py-0.5 bg-gray-100 rounded font-mono text-sm">.md</code> a la carpeta <code class="px-1.5 py-0.5 bg-gray-100 rounded font-mono text-sm">content/</code>
+        </p>
+        <pre class="inline-block text-left text-sm bg-gray-900 text-gray-100 px-6 py-4 rounded-xl">
+content/
+  mi-categoria/
+    primer-articulo.md
+    segundo-articulo.md</pre>
+      </div>
+    )}
+
+  </div>
+</BaseLayout>

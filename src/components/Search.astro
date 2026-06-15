@@ -1,0 +1,282 @@
+---
+// Search modal — no server-side logic needed
+---
+
+<div
+  id="search-overlay"
+  class="fixed inset-0 z-50 hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Búsqueda global"
+>
+  <!-- Backdrop -->
+  <div id="search-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-sm"></div>
+
+  <!-- Modal panel -->
+  <div class="fixed inset-x-4 top-[8vh] max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
+
+    <!-- Input row -->
+    <div class="flex items-center gap-3 px-4 border-b border-gray-200">
+      <svg class="h-5 w-5 text-gray-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Buscar artículos, temas, etiquetas..."
+        class="w-full py-4 text-base text-gray-900 placeholder-gray-400 bg-transparent outline-none"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="search-close" class="flex-shrink-0 p-1 text-gray-400 hover:text-gray-600 cursor-pointer transition-colors">
+        <kbd class="px-2 py-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">ESC</kbd>
+      </button>
+    </div>
+
+    <!-- Results area -->
+    <div id="search-results-wrapper" class="max-h-[60vh] overflow-y-auto">
+      <!-- Empty state -->
+      <div id="search-state-empty" class="py-14 text-center text-gray-400">
+        <svg class="h-10 w-10 mx-auto mb-3 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <p class="text-sm">Escribe para buscar en todo el compendio</p>
+      </div>
+
+      <!-- No results -->
+      <div id="search-state-none" class="hidden py-14 text-center text-gray-400">
+        <p class="text-sm font-medium">Sin resultados</p>
+        <p class="text-xs mt-1">Intenta con otras palabras clave</p>
+      </div>
+
+      <!-- Loading -->
+      <div id="search-state-loading" class="hidden py-14 text-center text-gray-400">
+        <p class="text-sm">Cargando índice...</p>
+      </div>
+
+      <!-- Results list -->
+      <ul id="search-list" class="hidden p-2 space-y-0.5" role="listbox"></ul>
+    </div>
+
+    <!-- Footer hints -->
+    <div class="px-4 py-2.5 border-t border-gray-100 flex items-center gap-5 text-xs text-gray-400 bg-gray-50">
+      <span class="flex items-center gap-1.5">
+        <kbd class="px-1.5 py-0.5 bg-white border border-gray-200 rounded text-xs">↑↓</kbd> navegar
+      </span>
+      <span class="flex items-center gap-1.5">
+        <kbd class="px-1.5 py-0.5 bg-white border border-gray-200 rounded text-xs">↵</kbd> abrir
+      </span>
+      <span class="flex items-center gap-1.5">
+        <kbd class="px-1.5 py-0.5 bg-white border border-gray-200 rounded text-xs">esc</kbd> cerrar
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import Fuse from 'fuse.js';
+
+  interface SearchEntry {
+    id: string;
+    title: string;
+    description: string;
+    category: string;
+    topic: string;
+    tags: string[];
+    url: string;
+    body: string;
+  }
+
+  // ── State ──────────────────────────────────────────────────────────────
+  let fuse: Fuse<SearchEntry> | null = null;
+  let selectedIndex = -1;
+  let resultCount = 0;
+
+  // ── Elements ───────────────────────────────────────────────────────────
+  const overlay    = document.getElementById('search-overlay')!;
+  const backdrop   = document.getElementById('search-backdrop')!;
+  const input      = document.getElementById('search-input') as HTMLInputElement;
+  const closeBtn   = document.getElementById('search-close')!;
+  const list       = document.getElementById('search-list')!;
+  const stateEmpty = document.getElementById('search-state-empty')!;
+  const stateNone  = document.getElementById('search-state-none')!;
+  const stateLoad  = document.getElementById('search-state-loading')!;
+  const trigger    = document.getElementById('search-trigger');
+
+  // ── Helpers ────────────────────────────────────────────────────────────
+  function showState(name: 'empty' | 'none' | 'loading' | 'results') {
+    stateEmpty.classList.toggle('hidden', name !== 'empty');
+    stateNone.classList.toggle('hidden',  name !== 'none');
+    stateLoad.classList.toggle('hidden',  name !== 'loading');
+    list.classList.toggle('hidden',       name !== 'results');
+  }
+
+  function catColor(cat: string): string {
+    const palette = [
+      'bg-blue-100 text-blue-700',
+      'bg-green-100 text-green-700',
+      'bg-purple-100 text-purple-700',
+      'bg-orange-100 text-orange-700',
+      'bg-pink-100 text-pink-700',
+      'bg-teal-100 text-teal-700',
+      'bg-red-100 text-red-700',
+      'bg-yellow-100 text-yellow-800',
+      'bg-indigo-100 text-indigo-700',
+    ];
+    let h = 5381;
+    for (let i = 0; i < cat.length; i++) h = ((h << 5) + h + cat.charCodeAt(i)) | 0;
+    return palette[Math.abs(h) % palette.length];
+  }
+
+  function highlight(text: string, query: string): string {
+    if (!query.trim()) return text;
+    const esc = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return text.replace(new RegExp(`(${esc})`, 'gi'), '<mark>$1</mark>');
+  }
+
+  function formatCat(raw: string): string {
+    return raw.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  // ── Load search data lazily ────────────────────────────────────────────
+  async function ensureIndex() {
+    if (fuse) return true;
+    showState('loading');
+    try {
+      const res = await fetch('/search-index.json');
+      if (!res.ok) throw new Error('fetch failed');
+      const data: SearchEntry[] = await res.json();
+      fuse = new Fuse(data, {
+        keys: [
+          { name: 'title',       weight: 0.45 },
+          { name: 'description', weight: 0.20 },
+          { name: 'topic',       weight: 0.15 },
+          { name: 'tags',        weight: 0.10 },
+          { name: 'body',        weight: 0.10 },
+        ],
+        threshold: 0.38,
+        includeMatches: true,
+        minMatchCharLength: 2,
+        ignoreLocation: true,
+      });
+      return true;
+    } catch {
+      showState('none');
+      return false;
+    }
+  }
+
+  // ── Render results ─────────────────────────────────────────────────────
+  function renderResults(results: Fuse.FuseResult<SearchEntry>[], query: string) {
+    if (!results.length) { showState('none'); return; }
+
+    const top = results.slice(0, 10);
+    resultCount = top.length;
+
+    list.innerHTML = top.map((r, i) => {
+      const { item } = r;
+      const cc = catColor(item.category);
+      const titleHtml = highlight(item.title, query);
+      const descText  = item.description
+        ? highlight(item.description.slice(0, 130), query)
+        : '';
+
+      return `
+        <li role="option" aria-selected="false">
+          <a
+            href="${item.url}"
+            class="search-item flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors"
+            data-idx="${i}"
+          >
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${cc}">
+                  ${formatCat(item.category)}
+                </span>
+                ${item.topic ? `<span class="text-xs text-gray-400">${item.topic}</span>` : ''}
+              </div>
+              <div class="text-sm font-semibold text-gray-900 truncate">${titleHtml}</div>
+              ${descText ? `<div class="text-xs text-gray-500 mt-0.5 truncate">${descText}</div>` : ''}
+            </div>
+            <svg class="h-4 w-4 text-gray-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </li>`;
+    }).join('');
+
+    selectedIndex = -1;
+    showState('results');
+  }
+
+  function updateSelected() {
+    const items = list.querySelectorAll<HTMLElement>('.search-item');
+    items.forEach((el, i) => {
+      const active = i === selectedIndex;
+      el.classList.toggle('bg-gray-100', active);
+      el.closest('li')?.setAttribute('aria-selected', String(active));
+      if (active) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  // ── Open / close ───────────────────────────────────────────────────────
+  function openSearch() {
+    overlay.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => input.focus());
+    if (!fuse) ensureIndex().then(() => {
+      if (input.value.trim()) doSearch();
+      else showState('empty');
+    });
+  }
+
+  function closeSearch() {
+    overlay.classList.add('hidden');
+    document.body.style.overflow = '';
+    input.value = '';
+    list.innerHTML = '';
+    selectedIndex = -1;
+    resultCount = 0;
+    showState('empty');
+  }
+
+  async function doSearch() {
+    const q = input.value.trim();
+    if (!q) { showState('empty'); return; }
+    const ok = await ensureIndex();
+    if (!ok) return;
+    renderResults(fuse!.search(q), q);
+  }
+
+  // ── Event listeners ────────────────────────────────────────────────────
+  trigger?.addEventListener('click', openSearch);
+  closeBtn.addEventListener('click', closeSearch);
+  backdrop.addEventListener('click', closeSearch);
+  input.addEventListener('input', doSearch);
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIndex = Math.min(selectedIndex + 1, resultCount - 1);
+      updateSelected();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIndex = Math.max(selectedIndex - 1, -1);
+      updateSelected();
+    } else if (e.key === 'Enter' && selectedIndex >= 0) {
+      e.preventDefault();
+      const link = list.querySelectorAll<HTMLAnchorElement>('.search-item')[selectedIndex];
+      if (link) window.location.href = link.href;
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      overlay.classList.contains('hidden') ? openSearch() : closeSearch();
+    }
+    if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+      closeSearch();
+    }
+  });
+</script>

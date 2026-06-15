@@ -1,0 +1,421 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allNotes   = await getCollection('notes');
+const categories = [...new Set(allNotes.map(n => n.id.split('/')[0]))].sort();
+---
+
+<BaseLayout title="Editar artículo | Admin">
+
+  <!-- ── Admin bar ─────────────────────────────────────────────────────────── -->
+  <div class="sticky top-14 z-30 bg-white/95 backdrop-blur-sm border-b border-gray-200">
+    <div class="flex items-center justify-between px-6 py-2.5">
+      <a href="/admin" class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Admin
+      </a>
+      <div class="flex items-center gap-3">
+        <span id="save-status" class="text-sm text-gray-400"></span>
+        <button
+          id="btn-save"
+          disabled
+          class="px-4 py-1.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 active:bg-indigo-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Actualizar artículo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div id="loading-state" class="flex items-center justify-center py-32 text-gray-400">
+    <svg class="animate-spin h-6 w-6 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+    </svg>
+    Cargando artículo…
+  </div>
+
+  <!-- ── Editor + sidebar (hidden until data loads) ────────────────────────── -->
+  <div id="editor-layout" class="flex hidden">
+
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-2xl mx-auto px-8 pt-10 pb-40">
+        <input
+          id="field-title"
+          type="text"
+          placeholder="Título del artículo"
+          autocomplete="off"
+          class="w-full text-4xl font-extrabold text-gray-900 placeholder-gray-300 border-none outline-none bg-transparent mb-3 leading-tight"
+        />
+        <input
+          id="field-description"
+          type="text"
+          placeholder="Descripción breve (opcional)"
+          autocomplete="off"
+          class="w-full text-lg text-gray-400 placeholder-gray-300 border-none outline-none bg-transparent mb-8"
+        />
+        <div id="editor" class="min-h-[300px]"></div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="w-72 flex-shrink-0 border-l border-gray-200 bg-gray-50">
+      <div class="sticky top-[6.25rem] max-h-[calc(100vh-6.25rem)] overflow-y-auto p-5 space-y-5">
+
+        <h2 class="text-xs font-semibold uppercase tracking-widest text-gray-400">Propiedades</h2>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5" for="field-category">
+            Categoría <span class="text-red-400">*</span>
+          </label>
+          <input
+            id="field-category"
+            type="text"
+            list="cat-list"
+            autocomplete="off"
+            class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 transition"
+          />
+          <datalist id="cat-list">
+            {categories.map(c => <option value={c} />)}
+          </datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5" for="field-slug">
+            Slug (URL) <span class="text-red-400">*</span>
+          </label>
+          <div class="flex items-stretch bg-white border border-gray-200 rounded-lg overflow-hidden focus-within:border-indigo-400 focus-within:ring-1 focus-within:ring-indigo-300 transition">
+            <span class="flex items-center px-2.5 text-xs text-gray-400 bg-gray-50 border-r border-gray-200 select-none font-mono">/cat/</span>
+            <input
+              id="field-slug"
+              type="text"
+              autocomplete="off"
+              class="flex-1 px-2.5 py-2 text-sm outline-none bg-transparent font-mono"
+            />
+          </div>
+          <p class="mt-1 text-xs text-amber-600">Cambiar slug mueve el archivo.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5" for="field-topic">Topic</label>
+          <input
+            id="field-topic"
+            type="text"
+            autocomplete="off"
+            class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 transition"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5">Tags</label>
+          <div id="tags-container" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <input
+            id="tag-input"
+            type="text"
+            placeholder="Escribe y presiona Enter..."
+            autocomplete="off"
+            class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 transition"
+          />
+        </div>
+
+        <hr class="border-gray-200" />
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5" for="field-date">Fecha</label>
+          <input
+            id="field-date"
+            type="date"
+            class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 transition"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1.5" for="field-order">Orden en lista</label>
+          <input
+            id="field-order"
+            type="number"
+            min="1"
+            class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 transition"
+          />
+        </div>
+
+        <label class="flex items-center gap-2.5 cursor-pointer group">
+          <input id="field-draft" type="checkbox" class="w-4 h-4 rounded border-gray-300 text-indigo-600 cursor-pointer" />
+          <span class="text-sm text-gray-600 group-hover:text-gray-800 transition-colors">Borrador</span>
+        </label>
+
+        <div id="file-info" class="pt-1 border-t border-gray-200 hidden">
+          <p class="text-xs text-gray-400">
+            Archivo:<br />
+            <span id="file-path" class="font-mono text-gray-500"></span>
+          </p>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .codex-editor { font-family: inherit; }
+  .codex-editor__redactor { padding-bottom: 24px !important; }
+  .ce-block__content { max-width: none !important; margin: 0 !important; }
+  .ce-toolbar__content { max-width: none !important; }
+  .ce-paragraph { font-size: 1rem; line-height: 1.75; color: #374151; padding: 3px 0; }
+  .ce-header { color: #111827; font-weight: 700; padding: 4px 0; line-height: 1.3; }
+  h2.ce-header { font-size: 1.5rem; }
+  h3.ce-header { font-size: 1.2rem; }
+  .cdx-block { padding: 4px 8px; }
+  .ctool-wrap { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+  .ctool-header { display: flex; align-items: center; padding: 8px 12px; background: #2a2a3c; border-bottom: 1px solid #3d3d5a; }
+  .ctool-select { background: transparent; color: #a9b1d6; border: none; outline: none; font-size: 11px; font-family: 'Fira Code', monospace; cursor: pointer; text-transform: uppercase; letter-spacing: .05em; }
+  .ctool-select option { background: #2a2a3c; }
+  .ctool-textarea { display: block; width: 100%; padding: 14px 16px; background: #1e1e2e; color: #cdd6f4; border: none; outline: none; resize: none; font-family: 'Fira Code', 'Cascadia Code', ui-monospace, monospace; font-size: 13px; line-height: 1.65; box-sizing: border-box; }
+  .ctool-textarea::placeholder { color: #4a4a7a; }
+</style>
+
+<script>
+  // ─── Custom Code Block Tool ──────────────────────────────────────────────────
+  class CodeBlockTool {
+    private data: { language: string; code: string };
+    private _root: HTMLElement | null = null;
+
+    static get toolbox() {
+      return {
+        title: 'Código',
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
+      };
+    }
+
+    constructor({ data }: { data?: { language?: string; code?: string } }) {
+      this.data = { language: data?.language ?? 'javascript', code: data?.code ?? '' };
+    }
+
+    render() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ctool-wrap';
+      const header = document.createElement('div');
+      header.className = 'ctool-header';
+      const sel = document.createElement('select');
+      sel.className = 'ctool-select';
+      ['javascript','typescript','python','css','html','bash','json','yaml','sql','rust','go','java'].forEach(l => {
+        const o = document.createElement('option');
+        o.value = l; o.textContent = l;
+        if (l === this.data.language) o.selected = true;
+        sel.appendChild(o);
+      });
+      header.appendChild(sel);
+      const ta = document.createElement('textarea');
+      ta.className = 'ctool-textarea';
+      ta.value = this.data.code;
+      ta.placeholder = '// código...';
+      ta.rows = Math.max(3, this.data.code.split('\n').length + 1);
+      ta.addEventListener('input', () => { ta.rows = Math.max(3, ta.value.split('\n').length + 1); });
+      ta.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key === 'Tab') {
+          e.preventDefault(); e.stopPropagation();
+          const s = ta.selectionStart;
+          ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd);
+          ta.selectionStart = ta.selectionEnd = s + 2;
+        }
+      });
+      wrap.appendChild(header);
+      wrap.appendChild(ta);
+      this._root = wrap;
+      return wrap;
+    }
+
+    save() {
+      return {
+        language: (this._root?.querySelector('.ctool-select') as HTMLSelectElement)?.value ?? 'javascript',
+        code:     (this._root?.querySelector('.ctool-textarea') as HTMLTextAreaElement)?.value ?? '',
+      };
+    }
+
+    static get isReadOnlySupported() { return true; }
+  }
+
+  // ─── Slugify ─────────────────────────────────────────────────────────────────
+  function slugify(text: string) {
+    return text.toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9\s-]/g, '').trim()
+      .replace(/\s+/g, '-').replace(/-+/g, '-');
+  }
+
+  // ─── Tags ────────────────────────────────────────────────────────────────────
+  const tags: string[] = [];
+  const tagsEl = document.getElementById('tags-container')!;
+  const tagInp = document.getElementById('tag-input') as HTMLInputElement;
+
+  function renderTags() {
+    tagsEl.innerHTML = '';
+    tags.forEach((tag, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-full';
+      chip.innerHTML = `#${tag} <button class="text-indigo-400 hover:text-indigo-700 leading-none font-bold" data-i="${i}">×</button>`;
+      chip.querySelector('button')!.addEventListener('click', () => { tags.splice(i, 1); renderTags(); });
+      tagsEl.appendChild(chip);
+    });
+  }
+
+  tagInp.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = tagInp.value.trim().replace(/^#/, '');
+      if (val && !tags.includes(val)) { tags.push(val); renderTags(); }
+      tagInp.value = '';
+    }
+  });
+
+  // ─── Load article data from API ──────────────────────────────────────────────
+  const articleId = new URLSearchParams(window.location.search).get('id');
+  if (!articleId) window.location.href = '/admin';
+
+  let origCategory = '';
+  let origSlug     = '';
+  let editor: any  = null;
+
+  async function init() {
+    // Fetch article data
+    const res = await fetch(`/api/get-article?id=${encodeURIComponent(articleId!)}`);
+    if (!res.ok) { window.location.href = '/admin'; return; }
+
+    const { category, slug, fm, blocks } = await res.json();
+    origCategory = category;
+    origSlug     = slug;
+
+    // Populate form fields
+    (document.getElementById('field-title')       as HTMLInputElement).value = String(fm.title ?? '');
+    (document.getElementById('field-description') as HTMLInputElement).value = String(fm.description ?? '');
+    (document.getElementById('field-category')    as HTMLInputElement).value = category;
+    (document.getElementById('field-slug')        as HTMLInputElement).value = slug;
+    (document.getElementById('field-topic')       as HTMLInputElement).value = String(fm.topic ?? '');
+    (document.getElementById('field-date')        as HTMLInputElement).value = String(fm.date ?? '');
+    (document.getElementById('field-order')       as HTMLInputElement).value = fm.order != null ? String(fm.order) : '';
+    (document.getElementById('field-draft')       as HTMLInputElement).checked = Boolean(fm.draft);
+
+    // Tags
+    if (Array.isArray(fm.tags)) { tags.push(...fm.tags); renderTags(); }
+
+    // File info
+    const fileInfo = document.getElementById('file-info')!;
+    document.getElementById('file-path')!.textContent = `content/${articleId}.md`;
+    fileInfo.classList.remove('hidden');
+
+    // Init EditorJS with existing blocks
+    const [{ default: EditorJS }, { default: Header }, { default: List }] = await Promise.all([
+      import('@editorjs/editorjs'),
+      import('@editorjs/header'),
+      import('@editorjs/list'),
+    ]);
+
+    editor = new EditorJS({
+      holder: 'editor',
+      autofocus: false,
+      data: { blocks: blocks ?? [] },
+      tools: {
+        header: { class: Header, config: { levels: [2, 3], defaultLevel: 2 }, shortcut: 'CMD+SHIFT+H' },
+        list:   { class: List,   inlineToolbar: true, config: { defaultStyle: 'unordered' } },
+        code:   { class: CodeBlockTool },
+      },
+      placeholder: 'Escribe aquí o presiona / para insertar un bloque…',
+      i18n: {
+        messages: {
+          toolNames: { Text: 'Texto', Heading: 'Encabezado', List: 'Lista', Code: 'Código', Bold: 'Negrita', Italic: 'Cursiva' },
+          tools: { list: { Unordered: 'Lista con viñetas', Ordered: 'Lista numerada' } },
+          blockTunes: {
+            delete:   { Delete: 'Eliminar', 'Click to delete': 'Clic para eliminar' },
+            moveUp:   { 'Move up': 'Mover arriba' },
+            moveDown: { 'Move down': 'Mover abajo' },
+          },
+        },
+      },
+    });
+
+    // Show editor, hide loader, enable save
+    document.getElementById('loading-state')!.classList.add('hidden');
+    document.getElementById('editor-layout')!.classList.remove('hidden');
+    (document.getElementById('btn-save') as HTMLButtonElement).disabled = false;
+  }
+
+  init().catch(() => { window.location.href = '/admin'; });
+
+  // ─── Save ────────────────────────────────────────────────────────────────────
+  const btnSave    = document.getElementById('btn-save') as HTMLButtonElement;
+  const saveStatus = document.getElementById('save-status')!;
+
+  function setStatus(msg: string, cls = 'text-gray-400') {
+    saveStatus.textContent = msg;
+    saveStatus.className = `text-sm ${cls}`;
+  }
+
+  btnSave.addEventListener('click', async () => {
+    if (!editor) return;
+
+    const title    = (document.getElementById('field-title')    as HTMLInputElement).value.trim();
+    const category = (document.getElementById('field-category') as HTMLInputElement).value.trim();
+    const slug     = (document.getElementById('field-slug')     as HTMLInputElement).value.trim();
+
+    if (!title)    { setStatus('El título es requerido',    'text-red-500'); return; }
+    if (!category) { setStatus('La categoría es requerida', 'text-red-500'); return; }
+    if (!slug)     { setStatus('El slug es requerido',      'text-red-500'); return; }
+
+    btnSave.disabled = true;
+    setStatus('Guardando…');
+
+    try {
+      const output = await editor.save();
+
+      const description = (document.getElementById('field-description') as HTMLInputElement).value.trim();
+      const topic       = (document.getElementById('field-topic')       as HTMLInputElement).value.trim();
+      const date        = (document.getElementById('field-date')        as HTMLInputElement).value;
+      const orderVal    = (document.getElementById('field-order')       as HTMLInputElement).value;
+      const draft       = (document.getElementById('field-draft')       as HTMLInputElement).checked;
+
+      // If path changed, delete the old file first
+      if (category !== origCategory || slug !== origSlug) {
+        await fetch('/api/delete-article', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: `${origCategory}/${origSlug}` }),
+        });
+      }
+
+      const res = await fetch('/api/save-article', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category, slug,
+          blocks: output.blocks,
+          frontmatter: {
+            title,
+            ...(description && { description }),
+            ...(topic       && { topic }),
+            ...(tags.length && { tags: [...tags] }),
+            ...(date        && { date }),
+            ...(orderVal    && { order: Number(orderVal) }),
+            ...(draft       && { draft: true }),
+          },
+        }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setStatus('✓ Actualizado', 'text-green-600');
+        setTimeout(() => { window.location.href = '/admin'; }, 700);
+      } else {
+        setStatus(data.error ?? 'Error al guardar', 'text-red-500');
+        btnSave.disabled = false;
+      }
+    } catch {
+      setStatus('Error de red', 'text-red-500');
+      btnSave.disabled = false;
+    }
+  });
+</script>

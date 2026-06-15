@@ -1,0 +1,314 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCategoryColor, formatCategoryName, formatDate } from '../../utils/colors';
+
+export async function getStaticPaths() {
+  const allNotes = await getCollection('notes', (e) => !e.data.draft);
+
+  return allNotes
+    .filter((n) => n.id.includes('/'))
+    .map((note) => {
+      const parts    = note.id.split('/');
+      const category = parts[0];
+      const slug     = parts.slice(1).join('/');
+      const isChild  = parts.length > 2;
+
+      // Direct children (exactly one level deeper)
+      const children = allNotes
+        .filter(n => n.id.startsWith(note.id + '/') && n.id.split('/').length === parts.length + 1)
+        .sort((a, b) => {
+          if (a.data.order != null && b.data.order != null) return a.data.order - b.data.order;
+          return a.data.title.localeCompare(b.data.title);
+        });
+
+      // Parent article (only if this note is a child)
+      const parentId = isChild ? parts.slice(0, -1).join('/') : null;
+      const parent   = parentId ? (allNotes.find(n => n.id === parentId) ?? null) : null;
+
+      // Siblings at the SAME nesting level for prev/next
+      const siblings = allNotes
+        .filter(n => {
+          if (n.id.split('/').length !== parts.length) return false;
+          if (isChild) return n.id.startsWith(parts.slice(0, -1).join('/') + '/');
+          return n.id.split('/')[0] === category && n.id.split('/').length === 2;
+        })
+        .sort((a, b) => {
+          if (a.data.order != null && b.data.order != null) return a.data.order - b.data.order;
+          return a.data.title.localeCompare(b.data.title);
+        });
+
+      return { params: { category, slug }, props: { note, siblings, children, parent } };
+    });
+}
+
+const { category, slug } = Astro.params;
+const { note, siblings, children, parent } = Astro.props;
+
+const { Content, headings } = await render(note);
+
+const color       = getCategoryColor(category);
+const displayCat  = formatCategoryName(category);
+
+const currentIdx = siblings.findIndex((n) => n.id === note.id);
+const prevNote   = currentIdx > 0 ? siblings[currentIdx - 1] : null;
+const nextNote   = currentIdx < siblings.length - 1 ? siblings[currentIdx + 1] : null;
+
+function noteSlug(n: typeof note) {
+  return n.id.split('/').slice(1).join('/');
+}
+
+// Only show H2 and H3 in the TOC
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+<BaseLayout title={note.data.title} description={note.data.description}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="lg:grid lg:grid-cols-[1fr_260px] lg:gap-14">
+
+      <!-- ── Article ──────────────────────────────────────────────────── -->
+      <article>
+
+        <!-- Breadcrumb -->
+        <nav class="flex items-center gap-2 text-sm text-gray-400 mb-8 flex-wrap">
+          <a href="/" class="hover:text-gray-700 transition-colors">Inicio</a>
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+          </svg>
+          <a href={`/${category}`} class="hover:text-gray-700 transition-colors font-medium" style={`color: ${color.accent}`}>
+            {displayCat}
+          </a>
+          {parent && (
+            <>
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+              <a href={`/${category}/${noteSlug(parent)}`} class="hover:text-gray-700 transition-colors truncate max-w-[160px]">
+                {parent.data.title}
+              </a>
+            </>
+          )}
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+          </svg>
+          <span class="text-gray-700 truncate max-w-[200px]">{note.data.title}</span>
+        </nav>
+
+        <!-- Article header -->
+        <header class="mb-10">
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span
+              class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold"
+              style={`background-color: ${color.light}; color: ${color.dark}`}
+            >
+              {displayCat}
+            </span>
+            {note.data.topic && (
+              <span class="text-sm text-gray-400">{note.data.topic}</span>
+            )}
+          </div>
+
+          <h1 class="text-4xl font-extrabold text-gray-900 mb-4 leading-tight tracking-tight">
+            {note.data.title}
+          </h1>
+
+          {note.data.description && (
+            <p class="text-xl text-gray-500 leading-relaxed mb-6">
+              {note.data.description}
+            </p>
+          )}
+
+          <div class="flex flex-wrap items-center gap-4 pb-8 border-b border-gray-200 text-sm text-gray-400">
+            {note.data.date && (
+              <span class="flex items-center gap-1.5">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                {formatDate(note.data.date)}
+              </span>
+            )}
+            {note.data.tags.length > 0 && (
+              <div class="flex flex-wrap gap-1.5">
+                {note.data.tags.map((tag) => (
+                  <span class="px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-full">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </header>
+
+        <!-- Rendered content -->
+        <div class="prose prose-gray prose-lg max-w-none
+                    prose-headings:scroll-mt-20
+                    prose-a:text-indigo-600 prose-a:no-underline hover:prose-a:underline
+                    prose-code:before:content-none prose-code:after:content-none
+                    prose-code:px-1.5 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded prose-code:text-sm
+                    prose-pre:rounded-xl prose-pre:shadow-md">
+          <Content />
+        </div>
+
+        <!-- ── Child articles grid ────────────────────────────────────── -->
+        {children.length > 0 && (
+          <section class="mt-12 pt-10 border-t border-gray-200">
+            <h2 class="text-xs font-semibold uppercase tracking-widest mb-5" style={`color: ${color.accent}`}>
+              Artículos de esta serie
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {children.map((child, idx) => {
+                const childSlug = noteSlug(child);
+                const letter = child.id.split('/').at(-1)?.slice(0, 1).toUpperCase() ?? String(idx + 1);
+                return (
+                  <a
+                    href={`/${category}/${childSlug}`}
+                    class="group flex items-start gap-4 p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-200 hover:shadow-sm transition-all"
+                  >
+                    <div
+                      class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-black flex-shrink-0"
+                      style={`background-color: ${color.light}; color: ${color.dark}`}
+                    >
+                      {child.data.order ?? letter}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors leading-snug">
+                        {child.data.title}
+                      </div>
+                      {child.data.description && (
+                        <div class="text-xs text-gray-400 mt-0.5 leading-relaxed line-clamp-2">
+                          {child.data.description}
+                        </div>
+                      )}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <!-- Prev / Next -->
+        {(prevNote || nextNote) && (
+          <div class="mt-16 pt-8 border-t border-gray-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {prevNote ? (
+              <a
+                href={`/${category}/${noteSlug(prevNote)}`}
+                class="group flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-200 hover:shadow-sm transition-all"
+              >
+                <svg class="h-5 w-5 text-gray-400 group-hover:text-indigo-500 flex-shrink-0 mt-0.5 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                <div>
+                  <div class="text-xs text-gray-400 mb-0.5">Anterior</div>
+                  <div class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors leading-snug">
+                    {prevNote.data.title}
+                  </div>
+                </div>
+              </a>
+            ) : <div />}
+
+            {nextNote ? (
+              <a
+                href={`/${category}/${noteSlug(nextNote)}`}
+                class="group flex items-start justify-end gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-200 hover:shadow-sm transition-all text-right"
+              >
+                <div>
+                  <div class="text-xs text-gray-400 mb-0.5">Siguiente</div>
+                  <div class="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors leading-snug">
+                    {nextNote.data.title}
+                  </div>
+                </div>
+                <svg class="h-5 w-5 text-gray-400 group-hover:text-indigo-500 flex-shrink-0 mt-0.5 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+              </a>
+            ) : <div />}
+          </div>
+        )}
+
+      </article>
+
+      <!-- ── Sidebar ───────────────────────────────────────────────────── -->
+      {tocHeadings.length > 0 && (
+        <aside class="hidden lg:block">
+          <div class="sticky top-20 space-y-4">
+
+            <!-- TOC -->
+            <div class="bg-white rounded-xl border border-gray-200 p-5">
+              <p class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-4">
+                En esta página
+              </p>
+              <nav id="toc-nav" class="space-y-0.5">
+                {tocHeadings.map((h) => (
+                  <a
+                    href={`#${h.slug}`}
+                    class={`toc-link block py-1 text-sm leading-snug text-gray-500 hover:text-gray-900 transition-colors rounded ${h.depth === 3 ? 'pl-4' : ''}`}
+                    data-slug={h.slug}
+                  >
+                    {h.text}
+                  </a>
+                ))}
+              </nav>
+            </div>
+
+            <!-- Back link -->
+            {parent ? (
+              <a
+                href={`/${category}/${noteSlug(parent)}`}
+                class="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors"
+              >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                {parent.data.title}
+              </a>
+            ) : (
+              <a
+                href={`/${category}`}
+                class="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors"
+              >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Volver a {displayCat}
+              </a>
+            )}
+
+          </div>
+        </aside>
+      )}
+
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // Highlight TOC item as user scrolls
+  const tocLinks = document.querySelectorAll<HTMLElement>('.toc-link');
+  if (tocLinks.length) {
+    const targets = [...tocLinks].map((l) => {
+      const slug = l.dataset.slug ?? '';
+      return document.getElementById(slug);
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            tocLinks.forEach((l) => {
+              const active = l.dataset.slug === id;
+              l.classList.toggle('text-indigo-600', active);
+              l.classList.toggle('font-semibold', active);
+              l.classList.toggle('text-gray-500', !active);
+            });
+          }
+        }
+      },
+      { rootMargin: '-72px 0px -66% 0px', threshold: 0 }
+    );
+
+    targets.forEach((el) => el && observer.observe(el));
+  }
+</script>
