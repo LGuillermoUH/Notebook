@@ -1,0 +1,387 @@
+---
+---
+
+<div id="focus-timer" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-3">
+
+  <!-- Panel -->
+  <div
+    id="ft-panel"
+    class="hidden w-60 bg-white rounded-2xl border border-gray-200 overflow-hidden"
+    style="box-shadow:0 25px 50px -12px rgba(0,0,0,0.18)"
+  >
+    <!-- Accent bar (color changes with mode) -->
+    <div id="ft-accent" class="h-1 bg-indigo-500"></div>
+
+    <!-- Header -->
+    <div class="px-4 pt-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="ft-mode-label" class="text-xs font-bold uppercase tracking-widest text-indigo-600">
+          Enfoque
+        </span>
+        <div id="ft-dots" class="flex items-center gap-1"></div>
+      </div>
+      <button id="ft-close" class="text-gray-300 hover:text-gray-500 p-1 -mr-1 rounded transition-colors">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Countdown -->
+    <div class="px-4 py-5 text-center">
+      <div
+        id="ft-display"
+        class="text-6xl font-mono font-bold text-gray-900 tabular-nums leading-none select-none"
+      >25:00</div>
+      <div class="mt-4 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div
+          id="ft-bar"
+          class="h-full rounded-full transition-all duration-1000"
+          style="width:100%;background:#6366f1"
+        ></div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="px-4 pb-4 flex items-center justify-center gap-6">
+      <!-- Skip -->
+      <button id="ft-skip" title="Saltar fase" class="text-gray-300 hover:text-gray-500 transition-colors p-1.5 rounded-lg hover:bg-gray-50">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5"/>
+        </svg>
+      </button>
+      <!-- Play / Pause -->
+      <button
+        id="ft-toggle"
+        class="w-12 h-12 text-white rounded-full flex items-center justify-center shadow-md transition-all active:scale-95 hover:opacity-90"
+        style="background:#4f46e5"
+      >
+        <svg id="ft-play-icon" class="h-5 w-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        <svg id="ft-pause-icon" class="h-5 w-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+        </svg>
+      </button>
+      <!-- Reset -->
+      <button id="ft-reset" title="Reiniciar" class="text-gray-300 hover:text-gray-500 transition-colors p-1.5 rounded-lg hover:bg-gray-50">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-4 py-2 border-t border-gray-100 flex items-center justify-between">
+      <span class="text-xs text-gray-400">
+        🍅 <span id="ft-count">0</span> hoy
+      </span>
+      <button id="ft-settings-btn" title="Configuración" class="text-gray-300 hover:text-gray-500 transition-colors p-1 rounded">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Settings drawer -->
+    <div id="ft-settings" class="hidden border-t border-gray-100 bg-gray-50 px-4 py-3">
+      <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Duración (min)</p>
+      <div class="grid grid-cols-3 gap-2">
+        <label class="flex flex-col gap-1">
+          <span class="text-[10px] text-gray-400">Enfoque</span>
+          <input id="ft-in-focus" type="number" min="1" max="90" value="25"
+            class="w-full text-sm font-mono text-center border border-gray-200 rounded-lg p-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[10px] text-gray-400">Descanso</span>
+          <input id="ft-in-short" type="number" min="1" max="30" value="5"
+            class="w-full text-sm font-mono text-center border border-gray-200 rounded-lg p-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"/>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[10px] text-gray-400">Largo</span>
+          <input id="ft-in-long" type="number" min="1" max="60" value="15"
+            class="w-full text-sm font-mono text-center border border-gray-200 rounded-lg p-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"/>
+        </label>
+      </div>
+      <button
+        id="ft-save"
+        class="mt-2.5 w-full text-xs font-semibold text-white rounded-lg py-2 transition-all hover:opacity-90 active:scale-95"
+        style="background:#4f46e5"
+      >Guardar</button>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button
+    id="ft-fab"
+    class="w-14 h-14 text-white rounded-full shadow-lg flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 hover:opacity-90"
+    style="background:#4f46e5"
+    aria-label="Abrir temporizador de enfoque"
+  >
+    <span id="ft-fab-icon" class="text-xl leading-none">🍅</span>
+    <span id="ft-fab-time" class="hidden text-[10px] font-mono font-bold leading-none tracking-tight">25:00</span>
+  </button>
+</div>
+
+<script>
+  const PALETTE = {
+    focus:      { bar: '#6366f1', text: '#4f46e5', btn: '#4f46e5', label: 'Enfoque' },
+    shortBreak: { bar: '#22c55e', text: '#16a34a', btn: '#16a34a', label: 'Descanso corto' },
+    longBreak:  { bar: '#3b82f6', text: '#2563eb', btn: '#2563eb', label: 'Descanso largo' },
+  } as const;
+
+  type Mode = keyof typeof PALETTE;
+
+  const CYCLE = 4;
+  const originalTitle = document.title;
+
+  let cfg   = loadCfg();
+  let todayCount = loadToday();
+  let mode: Mode   = 'focus';
+  let status       = 'idle'; // idle | running | paused
+  let remaining    = cfg.focus * 60;
+  let total        = remaining;
+  let session      = 0; // focus sessions completed since last long break
+  let ticker: ReturnType<typeof setInterval> | null = null;
+
+  const el = {
+    panel:       document.getElementById('ft-panel')!,
+    fab:         document.getElementById('ft-fab') as HTMLButtonElement,
+    fabIcon:     document.getElementById('ft-fab-icon')!,
+    fabTime:     document.getElementById('ft-fab-time')!,
+    display:     document.getElementById('ft-display')!,
+    bar:         document.getElementById('ft-bar') as HTMLElement,
+    accent:      document.getElementById('ft-accent') as HTMLElement,
+    modeLabel:   document.getElementById('ft-mode-label')!,
+    dots:        document.getElementById('ft-dots')!,
+    playIcon:    document.getElementById('ft-play-icon')!,
+    pauseIcon:   document.getElementById('ft-pause-icon')!,
+    toggleBtn:   document.getElementById('ft-toggle') as HTMLButtonElement,
+    count:       document.getElementById('ft-count')!,
+    settings:    document.getElementById('ft-settings')!,
+    inFocus:     document.getElementById('ft-in-focus') as HTMLInputElement,
+    inShort:     document.getElementById('ft-in-short') as HTMLInputElement,
+    inLong:      document.getElementById('ft-in-long') as HTMLInputElement,
+    saveBtn:     document.getElementById('ft-save') as HTMLButtonElement,
+  };
+
+  // Sync inputs with loaded config
+  el.inFocus.value = String(cfg.focus);
+  el.inShort.value = String(cfg.short);
+  el.inLong.value  = String(cfg.long);
+  el.count.textContent = String(todayCount);
+
+  // Events
+  el.fab.addEventListener('click', () => el.panel.classList.toggle('hidden'));
+  document.getElementById('ft-close')!.addEventListener('click', () => el.panel.classList.add('hidden'));
+  el.toggleBtn.addEventListener('click', () => status === 'running' ? pause() : play());
+  document.getElementById('ft-reset')!.addEventListener('click', () => { stop(); applyMode(); });
+  document.getElementById('ft-skip')!.addEventListener('click', skip);
+  document.getElementById('ft-settings-btn')!.addEventListener('click', () => el.settings.classList.toggle('hidden'));
+  el.saveBtn.addEventListener('click', saveSettings);
+
+  applyMode();
+
+  // ── Timer ────────────────────────────────────────────────────────────────
+
+  function play() {
+    if (status === 'idle') {
+      total = getDuration() * 60;
+      remaining = total;
+    }
+    status = 'running';
+    ticker = setInterval(tick, 1000);
+    render();
+    requestNotifPermission();
+  }
+
+  function pause() {
+    status = 'paused';
+    clearInterval(ticker!);
+    ticker = null;
+    render();
+  }
+
+  function stop() {
+    status = 'idle';
+    if (ticker) { clearInterval(ticker); ticker = null; }
+  }
+
+  function tick() {
+    remaining = Math.max(0, remaining - 1);
+    render();
+    if (remaining === 0) {
+      clearInterval(ticker!);
+      ticker = null;
+      status = 'idle';
+      setTimeout(complete, 600);
+    }
+  }
+
+  function complete() {
+    beep();
+    if (mode === 'focus') {
+      session++;
+      todayCount++;
+      saveToday();
+      el.count.textContent = String(todayCount);
+      if (session % CYCLE === 0) {
+        notify('¡Ciclo completado! 🏖', 'Tómate un descanso largo, te lo mereces.');
+        mode = 'longBreak';
+      } else {
+        notify('¡Sesión completada! ☕', `Sesión ${session} de ${CYCLE}. Descansa un poco.`);
+        mode = 'shortBreak';
+      }
+    } else {
+      if (mode === 'longBreak') session = 0;
+      notify('¡Descanso terminado! 💪', 'Hora de volver al enfoque.');
+      mode = 'focus';
+    }
+    applyMode();
+  }
+
+  function skip() {
+    stop();
+    if (mode === 'focus') {
+      mode = 'shortBreak';
+    } else {
+      if (mode === 'longBreak') session = 0;
+      mode = 'focus';
+    }
+    applyMode();
+  }
+
+  function applyMode() {
+    remaining = getDuration() * 60;
+    total = remaining;
+    render();
+  }
+
+  function getDuration() {
+    if (mode === 'focus')      return cfg.focus;
+    if (mode === 'shortBreak') return cfg.short;
+    return cfg.long;
+  }
+
+  // ── Render ───────────────────────────────────────────────────────────────
+
+  function render() {
+    const pal = PALETTE[mode];
+    const mins = Math.floor(remaining / 60);
+    const secs = remaining % 60;
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    el.display.textContent = timeStr;
+
+    const pct = total > 0 ? (remaining / total) * 100 : 100;
+    el.bar.style.width = `${pct}%`;
+    el.bar.style.backgroundColor = pal.bar;
+    el.accent.style.backgroundColor = pal.bar;
+    el.modeLabel.textContent = pal.label;
+    el.modeLabel.style.color = pal.text;
+    el.toggleBtn.style.backgroundColor = pal.btn;
+    el.saveBtn.style.backgroundColor = pal.btn;
+
+    el.playIcon.classList.toggle('hidden', status === 'running');
+    el.pauseIcon.classList.toggle('hidden', status !== 'running');
+
+    // Cycle dots
+    el.dots.innerHTML = '';
+    for (let i = 0; i < CYCLE; i++) {
+      const d = document.createElement('span');
+      d.style.cssText = `display:inline-block;width:6px;height:6px;border-radius:50%;background:${i < session % (CYCLE + 1) || i < session ? pal.bar : '#e5e7eb'}`;
+      // simpler: fill dot if i < session (capped implicitly by CYCLE iterations)
+      d.style.background = i < Math.min(session, CYCLE) ? pal.bar : '#e5e7eb';
+      el.dots.appendChild(d);
+    }
+
+    // FAB
+    el.fab.style.backgroundColor = pal.btn;
+    if (status === 'running') {
+      el.fabIcon.classList.add('hidden');
+      el.fabTime.classList.remove('hidden');
+      el.fabTime.textContent = timeStr;
+    } else {
+      el.fabIcon.classList.remove('hidden');
+      el.fabTime.classList.add('hidden');
+    }
+
+    document.title = status === 'running' ? `${timeStr} · ${pal.label}` : originalTitle;
+  }
+
+  // ── Settings ─────────────────────────────────────────────────────────────
+
+  function saveSettings() {
+    cfg = {
+      focus: Math.max(1, parseInt(el.inFocus.value) || 25),
+      short: Math.max(1, parseInt(el.inShort.value) || 5),
+      long:  Math.max(1, parseInt(el.inLong.value)  || 15),
+    };
+    localStorage.setItem('ft_cfg', JSON.stringify(cfg));
+    el.settings.classList.add('hidden');
+    stop();
+    applyMode();
+  }
+
+  function loadCfg() {
+    try {
+      const raw = localStorage.getItem('ft_cfg');
+      if (raw) return { focus: 25, short: 5, long: 15, ...JSON.parse(raw) };
+    } catch {}
+    return { focus: 25, short: 5, long: 15 };
+  }
+
+  // ── Persistence ───────────────────────────────────────────────────────────
+
+  function loadToday(): number {
+    try {
+      const raw = localStorage.getItem('ft_today');
+      if (raw) {
+        const data = JSON.parse(raw);
+        const today = new Date().toISOString().slice(0, 10);
+        if (data.date === today) return data.count ?? 0;
+      }
+    } catch {}
+    return 0;
+  }
+
+  function saveToday() {
+    const today = new Date().toISOString().slice(0, 10);
+    localStorage.setItem('ft_today', JSON.stringify({ date: today, count: todayCount }));
+  }
+
+  // ── Audio ─────────────────────────────────────────────────────────────────
+
+  function beep() {
+    try {
+      const ctx = new AudioContext();
+      [0, 0.18, 0.36].forEach((t, i) => {
+        const osc  = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = [880, 1100, 880][i];
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + t);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3);
+        osc.start(ctx.currentTime + t);
+        osc.stop(ctx.currentTime + t + 0.35);
+      });
+    } catch {}
+  }
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+
+  function requestNotifPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }
+
+  function notify(title: string, body: string) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '/favicon.svg' });
+    }
+  }
+</script>

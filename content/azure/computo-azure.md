@@ -1,6 +1,6 @@
 ---
 title: "Cómputo en Azure"
-description: "Virtual Machines, App Service, Azure Functions, Container Apps y AKS: cuándo usar cada servicio."
+description: "Virtual Machines, App Service, Azure Functions, Container Apps y AKS: cuándo usar cada servicio y cómo elegir el hosting correcto para una API."
 topic: "Azure"
 tags: ["azure", "vm", "app-service", "functions", "aks", "containers", "kubernetes", "serverless"]
 date: 2026-06-12

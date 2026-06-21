@@ -1,19 +1,30 @@
 ---
 title: "Arquitecturas de Software"
-description: "Microservices, event-driven architecture, el teorema CAP y los modelos de consistencia en sistemas distribuidos"
+description: "Clean Architecture, Vertical Slice, Hexagonal, Monolito Modular, Microservices, Event-Driven y el teorema CAP."
 topic: "Plataformas"
-tags: ["arquitectura", "microservices", "event-driven", "distribuidos", "cap"]
-date: 2026-06-12
+tags: ["arquitectura", "clean-architecture", "vertical-slice", "hexagonal", "monolito-modular", "microservices", "event-driven", "cap"]
+date: 2026-06-20
 order: 40
 ---
 
-## Del monolito al sistema distribuido
+## Elegir la arquitectura correcta
 
-La evolución de los sistemas modernos no es lineal. Un monolito bien diseñado es la solución correcta para la mayoría de los equipos. Los sistemas distribuidos resuelven problemas de escala, pero crean problemas de complejidad.
+No existe una arquitectura universalmente superior. Cada estilo resuelve un problema específico y tiene trade-offs concretos. La pregunta no es "¿cuál es la mejor?" sino "¿cuál es la correcta para este contexto?".
 
-Esta serie cubre los patrones y la teoría que necesitas para tomar decisiones arquitectónicas informadas.
+Los factores que determinan la elección: tamaño del equipo, complejidad del dominio, requisitos de escala, madurez del DevOps y cuánto tiempo vas a mantener el sistema.
 
 ## Mapa de artículos
+
+### Arquitecturas de aplicación — cómo estructuras el código
+
+| # | Artículo | Cuándo usarla |
+|---|---|---|
+| 4 | **Clean Architecture** | Dominio con lógica compleja, equipo mediano, largo plazo |
+| 5 | **Arquitectura Hexagonal** | Quieres testabilidad máxima y múltiples puntos de entrada |
+| 6 | **Vertical Slice** | Muchas features CRUD, organización por caso de uso, MediatR |
+| 7 | **Monolito Modular** | Equipo de hasta 15 personas, límites de dominio claros |
+
+### Arquitecturas de sistemas distribuidos — cómo estructuras los servicios
 
 | # | Artículo | Qué aprenderás |
 |---|---|---|
@@ -21,6 +32,19 @@ Esta serie cubre los patrones y la teoría que necesitas para tomar decisiones a
 | 2 | **Microservices** | Descomposición, comunicación, service mesh, resiliencia |
 | 3 | **Event-Driven Architecture** | Event sourcing, CQRS a escala, Saga pattern, outbox |
 
-## La pregunta correcta
+## Guía de decisión rápida
 
-Antes de elegir una arquitectura: ¿cuál es el problema que estás resolviendo? La arquitectura correcta depende del equipo, el dominio, el volumen de datos y los requisitos de disponibilidad — no de tendencias.
+```
+¿Cuántas personas en el equipo de backend?
+│
+├─ 1–5 personas
+│   └─ Monolito Modular o Vertical Slice
+│
+├─ 5–15 personas
+│   └─ ¿La lógica de negocio es compleja?
+│       ├─ Sí → Clean Architecture o Hexagonal
+│       └─ No → Vertical Slice
+│
+└─ 15+ personas, equipos autónomos
+    └─ Microservices con Event-Driven para comunicación
+```

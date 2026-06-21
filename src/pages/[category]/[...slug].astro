@@ -108,12 +108,12 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
             )}
           </div>
 
-          <h1 class="text-4xl font-extrabold text-gray-900 mb-4 leading-tight tracking-tight">
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-gray-900 mb-4 leading-tight tracking-tight">
             {note.data.title}
           </h1>
 
           {note.data.description && (
-            <p class="text-xl text-gray-500 leading-relaxed mb-6">
+            <p class="text-base sm:text-xl text-gray-500 leading-relaxed mb-6">
               {note.data.description}
             </p>
           )}
@@ -139,6 +139,28 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
             )}
           </div>
         </header>
+
+        <!-- Mobile TOC -->
+        {tocHeadings.length > 0 && (
+          <details class="lg:hidden mb-8 bg-white border border-gray-200 rounded-xl overflow-hidden mobile-toc">
+            <summary class="px-5 py-3 text-xs font-semibold uppercase tracking-widest text-gray-400 cursor-pointer hover:bg-gray-50 transition-colors flex items-center justify-between">
+              <span>En esta página</span>
+              <svg class="toc-chevron h-4 w-4 text-gray-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </summary>
+            <nav class="px-5 pb-4 pt-2 space-y-0.5 border-t border-gray-100">
+              {tocHeadings.map((h) => (
+                <a
+                  href={`#${h.slug}`}
+                  class={`block py-1 text-sm leading-snug text-gray-500 hover:text-gray-900 transition-colors ${h.depth === 3 ? 'pl-4' : ''}`}
+                >
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
 
         <!-- Rendered content -->
         <div class="prose prose-gray prose-lg max-w-none
@@ -312,3 +334,19 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     targets.forEach((el) => el && observer.observe(el));
   }
 </script>
+
+<style>
+  details[open] .toc-chevron {
+    transform: rotate(180deg);
+  }
+  /* Prevent tables and wide code blocks from overflowing on mobile */
+  :global(.prose table) {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  :global(.prose pre) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+</style>

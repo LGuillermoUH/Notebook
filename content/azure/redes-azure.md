@@ -1,6 +1,6 @@
 ---
 title: "Redes en Azure"
-description: "VNets, subnets, peering, Load Balancer, Application Gateway, Front Door, Firewall, VPN Gateway y ExpressRoute."
+description: "VNets, subnets, peering, Load Balancer, Application Gateway, Front Door, WAF, API Management, Firewall, VPN Gateway y ExpressRoute."
 topic: "Azure"
 tags: ["azure", "networking", "vnet", "load-balancer", "application-gateway", "firewall", "vpn", "front-door"]
 date: 2026-06-12

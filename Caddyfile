@@ -1,0 +1,6 @@
+:80 {
+    basicauth {
+        {$CADDY_USER} {$CADDY_HASH}
+    }
+    reverse_proxy app:4321
+}
