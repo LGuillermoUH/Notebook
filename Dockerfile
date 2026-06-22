@@ -1,25 +1,26 @@
 # ── Stage 1: build ────────────────────────────────────────────────────────────
-FROM node:22-slim AS builder
-
-RUN corepack enable pnpm
+FROM oven/bun:1-slim AS builder
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm approve-builds
-RUN pnpm install --frozen-lockfile --config.strict-dep-builds=false   
+# Copiamos los archivos de dependencias de Bun
+COPY package.json bun.lock ./
+
+# Instalamos dependencias (equivalente a --frozen-lockfile)
+RUN bun install --frozen-lockfile
 
 COPY . .
-RUN pnpm build
+RUN bun run build
 
-# Remove devDependencies before copying to runner
-RUN pnpm prune --prod
+# Removemos las devDependencies para el stage de producción
+RUN bun install --production
 
 # ── Stage 2: run ──────────────────────────────────────────────────────────────
-FROM node:22-slim AS runner
+FROM oven/bun:1-slim AS runner
 
 WORKDIR /app
 
+# Copiamos el build y las dependencias de producción
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 
@@ -27,4 +28,5 @@ ENV HOST=0.0.0.0
 ENV PORT=4321
 EXPOSE 4321
 
-CMD ["node", "dist/server/entry.mjs"]
+# Ejecutamos directamente con el runtime de Bun
+CMD ["bun", "dist/server/entry.mjs"]
