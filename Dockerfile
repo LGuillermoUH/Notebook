@@ -6,7 +6,8 @@ RUN corepack enable pnpm
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm approve-builds
+RUN pnpm install --frozen-lockfile --config.strict-dep-builds=false   
 
 COPY . .
 RUN pnpm build
